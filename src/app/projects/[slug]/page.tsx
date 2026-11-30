@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { ArrowLeft, ArrowUpRight, Code2, ExternalLink } from "lucide-react";
 import { siteConfig } from "@/config/site";
 import { getPublishedProjectBySlug } from "@/lib/supabase/public";
-import { ProjectThumbnail } from "@/components/showcase/ProjectThumbnail";
+import { ProjectGallery } from "@/components/showcase/ProjectGallery";
 
 export const revalidate = 3600;
 
@@ -67,18 +67,10 @@ export default async function ProjectDetailPage({
       </header>
 
       <main className="mx-auto max-w-4xl px-6 py-12 md:py-16">
-        <div className="flex flex-wrap items-center gap-2.5 font-mono text-xs uppercase tracking-wider text-stone-500">
+        <div className="flex flex-wrap items-center gap-2 font-mono text-xs uppercase tracking-wider text-stone-500">
           <span>{project.category}</span>
-          <span aria-hidden="true">/</span>
+          <span aria-hidden="true">&middot;</span>
           <span>{project.year}</span>
-          {project.featured && (
-            <>
-              <span aria-hidden="true">/</span>
-              <span className="rounded-full border border-stone-200 bg-white px-2.5 py-0.5 text-[10px] text-stone-700">
-                Featured
-              </span>
-            </>
-          )}
         </div>
 
         <h1 className="mt-4 text-3xl font-semibold tracking-tight text-[#111110] sm:text-4xl md:text-5xl">
@@ -118,16 +110,13 @@ export default async function ProjectDetailPage({
           </div>
         )}
 
-        <div className="relative mt-10 aspect-[16/9] overflow-hidden rounded-2xl border border-stone-200 bg-stone-100">
-          <ProjectThumbnail
-            src={project.thumbnail_url}
-            alt={project.title}
-            category={project.category}
-            year={project.year}
-            sizes="(max-width: 896px) 100vw, 896px"
-            priority
-          />
-        </div>
+        <ProjectGallery
+          images={project.images ?? []}
+          thumbnailUrl={project.thumbnail_url}
+          title={project.title}
+          category={project.category}
+          year={project.year}
+        />
 
         <div className="mt-10 grid grid-cols-1 gap-10 border-t border-stone-200 pt-10 md:grid-cols-12">
           <aside className="md:col-span-4">
@@ -152,7 +141,7 @@ export default async function ProjectDetailPage({
 
           <article className="md:col-span-8">
             <h2 className="font-mono text-xs uppercase tracking-widest text-stone-500">
-              Case Study
+              Description
             </h2>
             {paragraphs.length > 0 ? (
               <div className="mt-4 space-y-5 text-base leading-relaxed text-stone-700">
@@ -164,7 +153,7 @@ export default async function ProjectDetailPage({
               </div>
             ) : (
               <p className="mt-4 text-sm leading-relaxed text-stone-500">
-                Detailed case study notes have not been added yet.
+                Detailed description has not been added yet.
               </p>
             )}
           </article>
