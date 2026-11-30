@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isPlaceholderThumbnail } from "@/lib/placeholders";
 
 export const ALLOWED_IMAGE_TYPES = [
   "image/jpeg",
@@ -43,7 +44,7 @@ const httpsUrlSchema = z
     { message: "Image URL must be a valid https:// URL" }
   );
 
-const optionalHttpsUrlSchema = z
+const optionalThumbnailSchema = z
   .string()
   .trim()
   .optional()
@@ -51,7 +52,7 @@ const optionalHttpsUrlSchema = z
   .transform((val) => (!val ? null : val))
   .refine(
     (val) => {
-      if (!val) return true;
+      if (!val || isPlaceholderThumbnail(val)) return true;
       try {
         const parsed = new URL(val);
         return parsed.protocol === "https:";
@@ -59,7 +60,10 @@ const optionalHttpsUrlSchema = z
         return false;
       }
     },
-    { message: "Thumbnail URL must be a valid https:// URL" }
+    {
+      message:
+        "Thumbnail must be a valid https:// URL or placeholder illustration",
+    }
   );
 
 export const projectInputSchema = z.object({
@@ -97,7 +101,7 @@ export const projectInputSchema = z.object({
     .trim()
     .max(10000, "Description must be at most 10,000 characters")
     .default(""),
-  thumbnail_url: optionalHttpsUrlSchema,
+  thumbnail_url: optionalThumbnailSchema,
   images: z
     .array(httpsUrlSchema)
     .max(10, "Maximum 10 images allowed")
