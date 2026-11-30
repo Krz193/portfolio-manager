@@ -285,7 +285,7 @@ export function AdminDashboard({
               <p className="mt-2 text-sm text-stone-600">
                 {isSearching
                   ? "Try clearing your search filter."
-                  : "Create your first portfolio case study to get started."}
+                  : "Create your first portfolio project to get started."}
               </p>
             </div>
           ) : (

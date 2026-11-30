@@ -42,7 +42,7 @@ export function ProjectThumbnail({
           <span>{year}</span>
         </div>
         <div className="border-t border-stone-200 pt-3 font-mono text-xs text-stone-400">
-          Case study preview
+          Project preview
         </div>
       </div>
     );
