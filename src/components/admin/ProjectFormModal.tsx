@@ -1,13 +1,14 @@
 "use client";
 
 import { useState, type ChangeEvent, type FormEvent } from "react";
-import { ImagePlus, Loader2, Trash2, X } from "lucide-react";
+import { Check, ImagePlus, Loader2, Plus, Star, Trash2, X } from "lucide-react";
 import {
   createProjectAction,
   updateProjectAction,
   uploadThumbnailAction,
 } from "@/app/admin/actions";
 import type { Project, ProjectStatus } from "@/lib/types";
+import { compressProjectImage } from "@/lib/image-compression";
 import { slugify } from "@/lib/validations/project";
 
 interface ProjectFormModalProps {
@@ -33,9 +34,16 @@ export function ProjectFormModal({
   const [year, setYear] = useState(String(project?.year ?? currentYear));
   const [summary, setSummary] = useState(project?.summary ?? "");
   const [caseStudy, setCaseStudy] = useState(project?.case_study ?? "");
+  const initialImages = project?.images?.length
+    ? project.images
+    : project?.thumbnail_url
+      ? [project.thumbnail_url]
+      : [];
+  const [images, setImages] = useState<string[]>(initialImages);
   const [thumbnailUrl, setThumbnailUrl] = useState(
-    project?.thumbnail_url ?? ""
+    project?.thumbnail_url ?? initialImages[0] ?? ""
   );
+  const [imageUrlInput, setImageUrlInput] = useState("");
   const [tagsInput, setTagsInput] = useState(
     project?.tech_tags.join(", ") ?? ""
   );
@@ -58,24 +66,91 @@ export function ProjectFormModal({
   }
 
   async function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0];
-    if (!file) return;
+    const files = Array.from(event.target.files ?? []);
+    event.target.value = "";
+    if (files.length === 0) return;
 
-    setError(null);
-    setIsUploading(true);
-
-    const formData = new FormData();
-    formData.append("file", file);
-
-    const result = await uploadThumbnailAction(formData);
-    setIsUploading(false);
-
-    if (!result.success || !result.data) {
-      setError(result.error ?? "Upload failed");
+    const remainingSlots = 10 - images.length;
+    if (remainingSlots <= 0) {
+      setError("Maximum 10 images allowed per project.");
       return;
     }
 
-    setThumbnailUrl(result.data.url);
+    const filesToUpload = files.slice(0, remainingSlots);
+    setError(null);
+    setIsUploading(true);
+
+    const uploadedUrls: string[] = [];
+    for (const file of filesToUpload) {
+      let fileToUpload: File;
+      try {
+        fileToUpload = await compressProjectImage(file);
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "Failed to compress image");
+        break;
+      }
+
+      const formData = new FormData();
+      formData.append("file", fileToUpload);
+      const result = await uploadThumbnailAction(formData);
+      if (!result.success || !result.data) {
+        setError(result.error ?? "Upload failed");
+        break;
+      }
+      uploadedUrls.push(result.data.url);
+    }
+
+    setIsUploading(false);
+
+    if (uploadedUrls.length > 0) {
+      setImages((prev) => {
+        const merged = Array.from(new Set([...prev, ...uploadedUrls]));
+        if (!thumbnailUrl && merged[0]) {
+          setThumbnailUrl(merged[0]);
+        }
+        return merged;
+      });
+    }
+  }
+
+  function handleAddImageUrl() {
+    const trimmed = imageUrlInput.trim();
+    if (!trimmed) return;
+    if (images.length >= 10) {
+      setError("Maximum 10 images allowed per project.");
+      return;
+    }
+    try {
+      const parsed = new URL(trimmed);
+      if (parsed.protocol !== "https:") {
+        setError("Image URL must start with https://");
+        return;
+      }
+    } catch {
+      setError("Please enter a valid https:// URL");
+      return;
+    }
+
+    setError(null);
+    setImages((prev) => {
+      if (prev.includes(trimmed)) return prev;
+      const next = [...prev, trimmed];
+      if (!thumbnailUrl) {
+        setThumbnailUrl(trimmed);
+      }
+      return next;
+    });
+    setImageUrlInput("");
+  }
+
+  function handleRemoveImage(url: string) {
+    setImages((prev) => {
+      const next = prev.filter((item) => item !== url);
+      if (thumbnailUrl === url) {
+        setThumbnailUrl(next[0] ?? "");
+      }
+      return next;
+    });
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -88,6 +163,12 @@ export function ProjectFormModal({
       .map((tag) => tag.trim())
       .filter(Boolean);
 
+    const effectiveThumbnail = thumbnailUrl || images[0] || null;
+    const effectiveImages =
+      effectiveThumbnail && !images.includes(effectiveThumbnail)
+        ? [effectiveThumbnail, ...images]
+        : images;
+
     const payload = {
       title,
       slug,
@@ -95,7 +176,8 @@ export function ProjectFormModal({
       year: Number(year),
       summary,
       case_study: caseStudy,
-      thumbnail_url: thumbnailUrl || null,
+      thumbnail_url: effectiveThumbnail,
+      images: effectiveImages,
       tech_tags: techTags,
       live_url: liveUrl || null,
       repo_url: repoUrl || null,
@@ -286,7 +368,7 @@ export function ProjectFormModal({
               htmlFor="proj-case-study"
               className="block font-mono text-xs text-stone-600"
             >
-              Case Study (separate paragraphs with a blank line)
+              Description (separate paragraphs with a blank line)
             </label>
             <textarea
               id="proj-case-study"
@@ -298,36 +380,74 @@ export function ProjectFormModal({
             />
           </div>
 
-          {/* Thumbnail Uploader */}
+          {/* Multi-Image Uploader & Thumbnail Selector */}
           <div>
-            <label className="block font-mono text-xs text-stone-600">
-              Thumbnail Image (Supabase Storage, max 2 MB)
-            </label>
+            <div className="flex items-center justify-between">
+              <label className="block font-mono text-xs text-stone-600">
+                Project Images ({images.length}/10, auto-compressed to WebP)
+              </label>
+              {images.length > 0 && (
+                <span className="font-mono text-[11px] text-stone-400">
+                  Click star to set card thumbnail
+                </span>
+              )}
+            </div>
+
             <div className="mt-1.5 flex flex-col gap-3 rounded-xl border border-dashed border-stone-300 bg-[#FAFAF9] p-4">
-              {thumbnailUrl ? (
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                  <div className="flex items-center gap-3">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={thumbnailUrl}
-                      alt="Thumbnail preview"
-                      className="h-16 w-28 rounded-lg border border-stone-200 object-cover"
-                    />
-                    <span className="max-w-xs truncate font-mono text-[11px] text-stone-500">
-                      {thumbnailUrl}
-                    </span>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setThumbnailUrl("")}
-                    className="inline-flex items-center gap-1.5 self-start rounded-lg border border-stone-200 bg-white px-2.5 py-1.5 font-mono text-xs text-stone-600 hover:border-red-300 hover:text-red-600 sm:self-center"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                    <span>Clear</span>
-                  </button>
+              {images.length > 0 && (
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                  {images.map((url, idx) => {
+                    const isThumb = thumbnailUrl === url;
+                    return (
+                      <div
+                        key={url}
+                        className={`group relative overflow-hidden rounded-lg border bg-white ${
+                          isThumb
+                            ? "border-[#111110] ring-1 ring-[#111110]"
+                            : "border-stone-200"
+                        }`}
+                      >
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={url}
+                          alt={`Project image ${idx + 1}`}
+                          className="aspect-[16/10] w-full object-cover"
+                        />
+                        <div className="flex items-center justify-between gap-1 border-t border-stone-100 px-2 py-1.5">
+                          <button
+                            type="button"
+                            onClick={() => setThumbnailUrl(url)}
+                            className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 font-mono text-[10px] transition-colors ${
+                              isThumb
+                                ? "bg-[#111110] text-[#FAFAF9]"
+                                : "text-stone-600 hover:bg-stone-100"
+                            }`}
+                          >
+                            {isThumb ? (
+                              <Check className="h-3 w-3" />
+                            ) : (
+                              <Star className="h-3 w-3" />
+                            )}
+                            <span>{isThumb ? "Thumbnail" : "Set Thumb"}</span>
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveImage(url)}
+                            aria-label={`Remove image ${idx + 1}`}
+                            className="rounded p-1 text-stone-400 transition-colors hover:bg-red-50 hover:text-red-600"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
                 </div>
-              ) : (
-                <label className="flex cursor-pointer items-center justify-center gap-2 py-3 text-xs text-stone-600 hover:text-[#111110]">
+              )}
+
+              {images.length < 10 && (
+                <label className="flex cursor-pointer items-center justify-center gap-2 rounded-lg border border-stone-200 bg-white py-2.5 text-xs text-stone-600 transition-colors hover:border-stone-400 hover:text-[#111110]">
                   {isUploading ? (
                     <Loader2 className="h-4 w-4 animate-spin" />
                   ) : (
@@ -335,11 +455,12 @@ export function ProjectFormModal({
                   )}
                   <span className="font-mono">
                     {isUploading
-                      ? "Uploading to Supabase Storage..."
-                      : "Click to upload JPG, PNG, WebP, or AVIF"}
+                      ? "Compressing & uploading..."
+                      : "Upload image(s) (JPG, PNG, WebP, AVIF)"}
                   </span>
                   <input
                     type="file"
+                    multiple
                     accept="image/jpeg,image/png,image/webp,image/avif"
                     onChange={handleFileChange}
                     disabled={isUploading}
@@ -348,13 +469,30 @@ export function ProjectFormModal({
                 </label>
               )}
 
-              <input
-                type="url"
-                value={thumbnailUrl}
-                onChange={(e) => setThumbnailUrl(e.target.value)}
-                placeholder="Or paste https:// thumbnail URL"
-                className="w-full rounded-lg border border-stone-200 bg-white px-3 py-1.5 font-mono text-xs outline-none focus:border-[#111110]"
-              />
+              <div className="flex gap-2">
+                <input
+                  type="url"
+                  value={imageUrlInput}
+                  onChange={(e) => setImageUrlInput(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      handleAddImageUrl();
+                    }
+                  }}
+                  placeholder="Or paste https:// image URL"
+                  className="flex-1 rounded-lg border border-stone-200 bg-white px-3 py-1.5 font-mono text-xs outline-none focus:border-[#111110]"
+                />
+                <button
+                  type="button"
+                  onClick={handleAddImageUrl}
+                  disabled={!imageUrlInput.trim() || images.length >= 10}
+                  className="inline-flex items-center gap-1 rounded-lg border border-stone-300 bg-white px-3 py-1.5 font-mono text-xs text-stone-700 transition-colors hover:border-[#111110] disabled:opacity-50"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  <span>Add</span>
+                </button>
+              </div>
             </div>
           </div>
 
