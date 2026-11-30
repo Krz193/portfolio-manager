@@ -31,6 +31,25 @@ function extractStorageObjectPath(publicUrl: string | null): string | null {
   return decodeURIComponent(publicUrl.slice(index + marker.length));
 }
 
+function extractProjectStoragePaths(
+  thumbnailUrl: string | null,
+  images: unknown
+): string[] {
+  const rawUrls = [
+    thumbnailUrl,
+    ...(Array.isArray(images) ? images : []),
+  ];
+  return Array.from(
+    new Set(
+      rawUrls
+        .map((url) =>
+          typeof url === "string" ? extractStorageObjectPath(url) : null
+        )
+        .filter((p): p is string => Boolean(p))
+    )
+  );
+}
+
 function revalidatePortfolioPaths(slugs: string[]) {
   revalidatePath("/");
   revalidatePath("/admin");
@@ -113,7 +132,7 @@ export async function updateProjectAction(
 
     const { data: existing, error: fetchError } = await supabase
       .from("projects")
-      .select("slug")
+      .select("slug, thumbnail_url, images")
       .eq("id", idCheck.data)
       .maybeSingle();
 
@@ -139,6 +158,18 @@ export async function updateProjectAction(
     }
 
     const updated = data as Project;
+    const previousPaths = extractProjectStoragePaths(
+      existing.thumbnail_url,
+      existing.images
+    );
+    const nextPaths = new Set(
+      extractProjectStoragePaths(updated.thumbnail_url, updated.images)
+    );
+    const removedPaths = previousPaths.filter((path) => !nextPaths.has(path));
+    if (removedPaths.length > 0) {
+      await supabase.storage.from("project-thumbnails").remove(removedPaths);
+    }
+
     revalidatePortfolioPaths([existing.slug, updated.slug]);
 
     return { success: true, data: updated };
@@ -160,7 +191,7 @@ export async function deleteProjectAction(id: string): Promise<ActionResult> {
 
     const { data: existing, error: fetchError } = await supabase
       .from("projects")
-      .select("slug, thumbnail_url")
+      .select("slug, thumbnail_url, images")
       .eq("id", idCheck.data)
       .maybeSingle();
 
@@ -177,9 +208,12 @@ export async function deleteProjectAction(id: string): Promise<ActionResult> {
       return { success: false, error: error.message };
     }
 
-    const objectPath = extractStorageObjectPath(existing.thumbnail_url);
-    if (objectPath) {
-      await supabase.storage.from("project-thumbnails").remove([objectPath]);
+    const objectPaths = extractProjectStoragePaths(
+      existing.thumbnail_url,
+      existing.images
+    );
+    if (objectPaths.length > 0) {
+      await supabase.storage.from("project-thumbnails").remove(objectPaths);
     }
 
     revalidatePortfolioPaths([existing.slug]);

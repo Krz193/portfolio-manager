@@ -28,6 +28,21 @@ const optionalHttpUrlSchema = z
     { message: "URL must start with http:// or https://" }
   );
 
+const httpsUrlSchema = z
+  .string()
+  .trim()
+  .refine(
+    (val) => {
+      try {
+        const parsed = new URL(val);
+        return parsed.protocol === "https:";
+      } catch {
+        return false;
+      }
+    },
+    { message: "Image URL must be a valid https:// URL" }
+  );
+
 const optionalHttpsUrlSchema = z
   .string()
   .trim()
@@ -80,9 +95,13 @@ export const projectInputSchema = z.object({
   case_study: z
     .string()
     .trim()
-    .max(10000, "Case study must be at most 10,000 characters")
+    .max(10000, "Description must be at most 10,000 characters")
     .default(""),
   thumbnail_url: optionalHttpsUrlSchema,
+  images: z
+    .array(httpsUrlSchema)
+    .max(10, "Maximum 10 images allowed")
+    .default([]),
   tech_tags: z
     .array(z.string().trim().min(1).max(32))
     .max(12, "Maximum 12 tech tags allowed")

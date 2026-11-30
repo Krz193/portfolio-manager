@@ -11,6 +11,7 @@ export interface Project {
   summary: string;
   case_study: string;
   thumbnail_url: string | null;
+  images: string[];
   tech_tags: string[];
   live_url: string | null;
   repo_url: string | null;
