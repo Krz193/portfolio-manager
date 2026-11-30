@@ -3,12 +3,10 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
-import { PROJECT_CATEGORIES, type Project, type ProjectCategory } from "@/lib/types";
+import type { Project } from "@/lib/types";
 import { ProjectThumbnail } from "@/components/showcase/ProjectThumbnail";
 
-type FilterOption = "All" | ProjectCategory;
-
-const FILTER_OPTIONS: FilterOption[] = ["All", ...PROJECT_CATEGORIES];
+type FilterOption = "All" | string;
 
 interface WorkGridProps {
   projects: Project[];
@@ -17,26 +15,35 @@ interface WorkGridProps {
 export function WorkGrid({ projects }: WorkGridProps) {
   const [activeCategory, setActiveCategory] = useState<FilterOption>("All");
 
-  const counts = useMemo(() => {
-    const map: Record<FilterOption, number> = {
+  const { filterOptions, counts } = useMemo(() => {
+    const map: Record<string, number> = {
       All: projects.length,
-      "Web App": 0,
-      Mobile: 0,
-      "Design System": 0,
     };
+    const categories: string[] = [];
 
     for (const project of projects) {
-      map[project.category] = (map[project.category] ?? 0) + 1;
+      const cat = project.category.trim();
+      if (!cat) continue;
+      if (map[cat] === undefined) {
+        categories.push(cat);
+        map[cat] = 0;
+      }
+      map[cat] += 1;
     }
 
-    return map;
+    return {
+      filterOptions: ["All", ...categories] as FilterOption[],
+      counts: map,
+    };
   }, [projects]);
 
   const filteredProjects = useMemo(() => {
     if (activeCategory === "All") {
       return projects;
     }
-    return projects.filter((project) => project.category === activeCategory);
+    return projects.filter(
+      (project) => project.category.trim() === activeCategory
+    );
   }, [activeCategory, projects]);
 
   const featuredSlug = useMemo(() => {
@@ -53,7 +60,7 @@ export function WorkGrid({ projects }: WorkGridProps) {
           role="tablist"
           aria-label="Filter projects by category"
         >
-          {FILTER_OPTIONS.map((option) => {
+          {filterOptions.map((option) => {
             const isActive = activeCategory === option;
             return (
               <button
