@@ -7,22 +7,19 @@ import {
   updateProjectAction,
   uploadThumbnailAction,
 } from "@/app/admin/actions";
-import {
-  PROJECT_CATEGORIES,
-  type Project,
-  type ProjectCategory,
-  type ProjectStatus,
-} from "@/lib/types";
+import type { Project, ProjectStatus } from "@/lib/types";
 import { slugify } from "@/lib/validations/project";
 
 interface ProjectFormModalProps {
   project: Project | null;
+  existingCategories: string[];
   onClose: () => void;
   onSaved: (saved: Project, mode: "create" | "edit") => void;
 }
 
 export function ProjectFormModal({
   project,
+  existingCategories,
   onClose,
   onSaved,
 }: ProjectFormModalProps) {
@@ -32,9 +29,7 @@ export function ProjectFormModal({
   const [title, setTitle] = useState(project?.title ?? "");
   const [slug, setSlug] = useState(project?.slug ?? "");
   const [slugTouched, setSlugTouched] = useState(isEditing);
-  const [category, setCategory] = useState<ProjectCategory>(
-    project?.category ?? "Web App"
-  );
+  const [category, setCategory] = useState(project?.category ?? "");
   const [year, setYear] = useState(String(project?.year ?? currentYear));
   const [summary, setSummary] = useState(project?.summary ?? "");
   const [caseStudy, setCaseStudy] = useState(project?.case_study ?? "");
@@ -212,18 +207,22 @@ export function ProjectFormModal({
               >
                 Category *
               </label>
-              <select
+              <input
                 id="proj-category"
+                type="text"
+                required
+                maxLength={50}
+                list="proj-category-suggestions"
                 value={category}
-                onChange={(e) => setCategory(e.target.value as ProjectCategory)}
-                className="mt-1.5 w-full rounded-xl border border-stone-300 bg-[#FAFAF9] px-3 py-2 text-sm outline-none focus:border-[#111110] focus:bg-white"
-              >
-                {PROJECT_CATEGORIES.map((cat) => (
-                  <option key={cat} value={cat}>
-                    {cat}
-                  </option>
+                onChange={(e) => setCategory(e.target.value)}
+                placeholder="Web App, SaaS, CLI..."
+                className="mt-1.5 w-full rounded-xl border border-stone-300 bg-[#FAFAF9] px-3.5 py-2 text-sm outline-none focus:border-[#111110] focus:bg-white"
+              />
+              <datalist id="proj-category-suggestions">
+                {existingCategories.map((cat) => (
+                  <option key={cat} value={cat} />
                 ))}
-              </select>
+              </datalist>
             </div>
 
             <div>

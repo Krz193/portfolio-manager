@@ -49,6 +49,15 @@ export function AdminDashboard({
     };
   }, [projects]);
 
+  const existingCategories = useMemo(() => {
+    const unique = new Set<string>();
+    for (const project of projects) {
+      const cat = project.category.trim();
+      if (cat) unique.add(cat);
+    }
+    return Array.from(unique).sort((a, b) => a.localeCompare(b));
+  }, [projects]);
+
   const trimmedQuery = searchQuery.trim().toLowerCase();
   const isSearching = trimmedQuery.length > 0;
 
@@ -417,6 +426,7 @@ export function AdminDashboard({
       {isModalOpen && (
         <ProjectFormModal
           project={editingProject}
+          existingCategories={existingCategories}
           onClose={() => {
             setIsModalOpen(false);
             setEditingProject(null);
