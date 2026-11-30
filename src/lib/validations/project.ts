@@ -1,5 +1,4 @@
 import { z } from "zod";
-import { PROJECT_CATEGORIES } from "@/lib/types";
 
 export const ALLOWED_IMAGE_TYPES = [
   "image/jpeg",
@@ -63,9 +62,11 @@ export const projectInputSchema = z.object({
       /^[a-z0-9]+(?:-[a-z0-9]+)*$/,
       "Slug may only contain lowercase letters, numbers, and single hyphens"
     ),
-  category: z.enum(PROJECT_CATEGORIES, {
-    errorMap: () => ({ message: "Select a valid category" }),
-  }),
+  category: z
+    .string()
+    .trim()
+    .min(1, "Category is required")
+    .max(50, "Category must be at most 50 characters"),
   year: z.coerce
     .number()
     .int("Year must be a whole number")

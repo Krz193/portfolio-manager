@@ -1,10 +1,4 @@
-export const PROJECT_CATEGORIES = [
-  "Web App",
-  "Mobile",
-  "Design System",
-] as const;
-
-export type ProjectCategory = (typeof PROJECT_CATEGORIES)[number];
+export type ProjectCategory = string;
 
 export type ProjectStatus = "draft" | "published";
 
