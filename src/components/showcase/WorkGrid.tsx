@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, ExternalLink } from "lucide-react";
 import type { Project } from "@/lib/types";
 import { ProjectThumbnail } from "@/components/showcase/ProjectThumbnail";
 
@@ -106,15 +106,15 @@ export function WorkGrid({ projects }: WorkGridProps) {
             const isHeroBento = project.slug === featuredSlug;
 
             return (
-              <Link
+              <article
                 key={project.id}
-                href={`/projects/${project.slug}`}
                 className={`group flex flex-col overflow-hidden rounded-2xl border border-stone-200 bg-white transition-all duration-200 hover:-translate-y-0.5 hover:border-stone-400 ${
                   isHeroBento ? "md:col-span-2 md:grid md:grid-cols-12" : ""
                 }`}
               >
-                <div
-                  className={`relative overflow-hidden border-b border-stone-200 bg-stone-100 ${
+                <Link
+                  href={`/projects/${project.slug}`}
+                  className={`relative block overflow-hidden border-b border-stone-200 bg-stone-100 ${
                     isHeroBento
                       ? "aspect-[16/10] md:col-span-7 md:aspect-auto md:min-h-[340px] md:border-b-0 md:border-r"
                       : "aspect-[16/10]"
@@ -133,14 +133,14 @@ export function WorkGrid({ projects }: WorkGridProps) {
                     }
                     className="transition-transform duration-300 group-hover:scale-[1.02]"
                   />
-                </div>
+                </Link>
 
                 <div
                   className={`flex flex-1 flex-col justify-between p-6 ${
                     isHeroBento ? "md:col-span-5 md:p-8" : ""
                   }`}
                 >
-                  <div>
+                  <Link href={`/projects/${project.slug}`} className="block">
                     <div className="flex items-center justify-between gap-3">
                       <div className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-wider text-stone-500">
                         <span>{project.category}</span>
@@ -165,7 +165,7 @@ export function WorkGrid({ projects }: WorkGridProps) {
                     <p className="mt-2.5 line-clamp-3 text-sm leading-relaxed text-stone-600">
                       {project.summary}
                     </p>
-                  </div>
+                  </Link>
 
                   <div className="mt-6 flex items-end justify-between gap-4 border-t border-stone-100 pt-4">
                     <div className="flex flex-wrap gap-1.5">
@@ -184,13 +184,31 @@ export function WorkGrid({ projects }: WorkGridProps) {
                       )}
                     </div>
 
-                    <span className="inline-flex shrink-0 items-center gap-1 font-mono text-xs text-stone-500 transition-colors group-hover:text-[#111110]">
-                      Read
-                      <ArrowUpRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-                    </span>
+                    <div className="flex shrink-0 items-center gap-3">
+                      {project.live_url && (
+                        <a
+                          href={project.live_url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          aria-label={`Open ${project.title} live site`}
+                          className="inline-flex items-center gap-1 rounded-full border border-stone-200 bg-stone-50 px-2.5 py-1 font-mono text-[11px] text-stone-600 transition-colors hover:border-[#111110] hover:text-[#111110]"
+                        >
+                          <ExternalLink className="h-3 w-3" />
+                          <span>Live</span>
+                        </a>
+                      )}
+
+                      <Link
+                        href={`/projects/${project.slug}`}
+                        className="inline-flex items-center gap-1 font-mono text-xs text-stone-500 transition-colors hover:text-[#111110]"
+                      >
+                        Read
+                        <ArrowUpRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                      </Link>
+                    </div>
                   </div>
                 </div>
-              </Link>
+              </article>
             );
           })}
         </div>
