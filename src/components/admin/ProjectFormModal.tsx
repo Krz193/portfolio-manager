@@ -1,6 +1,12 @@
 "use client";
 
-import { useState, type ChangeEvent, type FormEvent } from "react";
+import {
+  useCallback,
+  useEffect,
+  useState,
+  type ChangeEvent,
+  type FormEvent,
+} from "react";
 import { Check, ImagePlus, Loader2, Plus, Star, Trash2, X } from "lucide-react";
 import {
   createProjectAction,
@@ -9,7 +15,14 @@ import {
 } from "@/app/admin/actions";
 import type { Project, ProjectStatus } from "@/lib/types";
 import { compressProjectImage } from "@/lib/image-compression";
+import {
+  PLACEHOLDER_PRESETS,
+  isPlaceholderThumbnail,
+  parsePlaceholderId,
+  toPlaceholderValue,
+} from "@/lib/placeholders";
 import { slugify } from "@/lib/validations/project";
+import { PlaceholderIllustration } from "@/components/showcase/PlaceholderIllustration";
 
 interface ProjectFormModalProps {
   project: Project | null;
@@ -35,14 +48,15 @@ export function ProjectFormModal({
   const [summary, setSummary] = useState(project?.summary ?? "");
   const [caseStudy, setCaseStudy] = useState(project?.case_study ?? "");
   const initialImages = project?.images?.length
-    ? project.images
-    : project?.thumbnail_url
+    ? project.images.filter((url) => !isPlaceholderThumbnail(url))
+    : project?.thumbnail_url && !isPlaceholderThumbnail(project.thumbnail_url)
       ? [project.thumbnail_url]
       : [];
   const [images, setImages] = useState<string[]>(initialImages);
   const [thumbnailUrl, setThumbnailUrl] = useState(
     project?.thumbnail_url ?? initialImages[0] ?? ""
   );
+  const selectedPlaceholderId = parsePlaceholderId(thumbnailUrl);
   const [imageUrlInput, setImageUrlInput] = useState("");
   const [tagsInput, setTagsInput] = useState(
     project?.tech_tags.join(", ") ?? ""
@@ -65,52 +79,86 @@ export function ProjectFormModal({
     }
   }
 
+  const uploadFiles = useCallback(
+    async (files: File[]) => {
+      if (files.length === 0) return;
+
+      const remainingSlots = 10 - images.length;
+      if (remainingSlots <= 0) {
+        setError("Maximum 10 images allowed per project.");
+        return;
+      }
+
+      const filesToUpload = files.slice(0, remainingSlots);
+      setError(null);
+      setIsUploading(true);
+
+      const uploadedUrls: string[] = [];
+      for (const file of filesToUpload) {
+        let fileToUpload: File;
+        try {
+          fileToUpload = await compressProjectImage(file);
+        } catch (err) {
+          setError(
+            err instanceof Error ? err.message : "Failed to compress image"
+          );
+          break;
+        }
+
+        const formData = new FormData();
+        formData.append("file", fileToUpload);
+        const result = await uploadThumbnailAction(formData);
+        if (!result.success || !result.data) {
+          setError(result.error ?? "Upload failed");
+          break;
+        }
+        uploadedUrls.push(result.data.url);
+      }
+
+      setIsUploading(false);
+
+      if (uploadedUrls.length > 0) {
+        setImages((prev) => {
+          const merged = Array.from(new Set([...prev, ...uploadedUrls]));
+          if (
+            (!thumbnailUrl || isPlaceholderThumbnail(thumbnailUrl)) &&
+            merged[0]
+          ) {
+            setThumbnailUrl(merged[0]);
+          }
+          return merged;
+        });
+      }
+    },
+    [images.length, thumbnailUrl]
+  );
+
+  useEffect(() => {
+    function handlePaste(event: ClipboardEvent) {
+      const items = Array.from(event.clipboardData?.items ?? []);
+      const imageFiles = items
+        .filter((item) => item.kind === "file" && item.type.startsWith("image/"))
+        .map((item) => item.getAsFile())
+        .filter((file): file is File => Boolean(file));
+
+      if (imageFiles.length === 0) return;
+
+      event.preventDefault();
+      if (isUploading || isSaving) return;
+
+      void uploadFiles(imageFiles);
+    }
+
+    window.addEventListener("paste", handlePaste);
+    return () => {
+      window.removeEventListener("paste", handlePaste);
+    };
+  }, [isSaving, isUploading, uploadFiles]);
+
   async function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
     const files = Array.from(event.target.files ?? []);
     event.target.value = "";
-    if (files.length === 0) return;
-
-    const remainingSlots = 10 - images.length;
-    if (remainingSlots <= 0) {
-      setError("Maximum 10 images allowed per project.");
-      return;
-    }
-
-    const filesToUpload = files.slice(0, remainingSlots);
-    setError(null);
-    setIsUploading(true);
-
-    const uploadedUrls: string[] = [];
-    for (const file of filesToUpload) {
-      let fileToUpload: File;
-      try {
-        fileToUpload = await compressProjectImage(file);
-      } catch (err) {
-        setError(err instanceof Error ? err.message : "Failed to compress image");
-        break;
-      }
-
-      const formData = new FormData();
-      formData.append("file", fileToUpload);
-      const result = await uploadThumbnailAction(formData);
-      if (!result.success || !result.data) {
-        setError(result.error ?? "Upload failed");
-        break;
-      }
-      uploadedUrls.push(result.data.url);
-    }
-
-    setIsUploading(false);
-
-    if (uploadedUrls.length > 0) {
-      setImages((prev) => {
-        const merged = Array.from(new Set([...prev, ...uploadedUrls]));
-        if (!thumbnailUrl && merged[0]) {
-          setThumbnailUrl(merged[0]);
-        }
-        return merged;
-      });
-    }
+    await uploadFiles(files);
   }
 
   function handleAddImageUrl() {
@@ -135,7 +183,7 @@ export function ProjectFormModal({
     setImages((prev) => {
       if (prev.includes(trimmed)) return prev;
       const next = [...prev, trimmed];
-      if (!thumbnailUrl) {
+      if (!thumbnailUrl || isPlaceholderThumbnail(thumbnailUrl)) {
         setThumbnailUrl(trimmed);
       }
       return next;
@@ -165,7 +213,9 @@ export function ProjectFormModal({
 
     const effectiveThumbnail = thumbnailUrl || images[0] || null;
     const effectiveImages =
-      effectiveThumbnail && !images.includes(effectiveThumbnail)
+      effectiveThumbnail &&
+      !isPlaceholderThumbnail(effectiveThumbnail) &&
+      !images.includes(effectiveThumbnail)
         ? [effectiveThumbnail, ...images]
         : images;
 
@@ -456,7 +506,7 @@ export function ProjectFormModal({
                   <span className="font-mono">
                     {isUploading
                       ? "Compressing & uploading..."
-                      : "Upload image(s) (JPG, PNG, WebP, AVIF)"}
+                      : "Upload or paste (Ctrl+V) image(s) (JPG, PNG, WebP, AVIF)"}
                   </span>
                   <input
                     type="file"
@@ -493,6 +543,81 @@ export function ProjectFormModal({
                   <span>Add</span>
                 </button>
               </div>
+
+              {images.length === 0 && (
+                <div className="border-t border-stone-200 pt-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-mono text-[11px] text-stone-600">
+                      Placeholder Illustration (used as card thumbnail)
+                    </span>
+                    {selectedPlaceholderId && (
+                      <button
+                        type="button"
+                        onClick={() => setThumbnailUrl("")}
+                        className="font-mono text-[11px] text-stone-500 underline-offset-2 hover:text-[#111110] hover:underline"
+                      >
+                        Clear
+                      </button>
+                    )}
+                  </div>
+
+                  <div className="mt-2.5 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+                    <button
+                      type="button"
+                      onClick={() => setThumbnailUrl("")}
+                      className={`group overflow-hidden rounded-lg border bg-white text-left transition-colors ${
+                        !selectedPlaceholderId
+                          ? "border-[#111110] ring-1 ring-[#111110]"
+                          : "border-stone-200 hover:border-stone-400"
+                      }`}
+                    >
+                      <div className="flex aspect-[16/10] w-full items-center justify-center bg-stone-100 font-mono text-[10px] uppercase tracking-wider text-stone-400">
+                        Plain
+                      </div>
+                      <div className="flex items-center justify-between border-t border-stone-100 px-2 py-1.5">
+                        <span className="truncate font-mono text-[10px] text-stone-700">
+                          None
+                        </span>
+                        {!selectedPlaceholderId && (
+                          <Check className="h-3 w-3 shrink-0 text-[#111110]" />
+                        )}
+                      </div>
+                    </button>
+
+                    {PLACEHOLDER_PRESETS.map((preset) => {
+                      const isSelected = selectedPlaceholderId === preset.id;
+                      return (
+                        <button
+                          key={preset.id}
+                          type="button"
+                          onClick={() =>
+                            setThumbnailUrl(
+                              isSelected ? "" : toPlaceholderValue(preset.id)
+                            )
+                          }
+                          className={`group overflow-hidden rounded-lg border bg-white text-left transition-colors ${
+                            isSelected
+                              ? "border-[#111110] ring-1 ring-[#111110]"
+                              : "border-stone-200 hover:border-stone-400"
+                          }`}
+                        >
+                          <div className="aspect-[16/10] w-full overflow-hidden bg-stone-100">
+                            <PlaceholderIllustration id={preset.id} compact />
+                          </div>
+                          <div className="flex items-center justify-between gap-1 border-t border-stone-100 px-2 py-1.5">
+                            <span className="truncate font-mono text-[10px] text-stone-700">
+                              {preset.label}
+                            </span>
+                            {isSelected && (
+                              <Check className="h-3 w-3 shrink-0 text-[#111110]" />
+                            )}
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
             </div>
           </div>
 

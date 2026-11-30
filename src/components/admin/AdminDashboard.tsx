@@ -20,6 +20,8 @@ import {
   toggleProjectStatusAction,
 } from "@/app/admin/actions";
 import type { Project } from "@/lib/types";
+import { parsePlaceholderId } from "@/lib/placeholders";
+import { PlaceholderIllustration } from "@/components/showcase/PlaceholderIllustration";
 import { ProjectFormModal } from "@/components/admin/ProjectFormModal";
 
 interface AdminDashboardProps {
@@ -294,6 +296,7 @@ export function AdminDashboard({
                 const isRowBusy = isPending && busyId === project.id;
                 const isFirst = index === 0;
                 const isLast = index === visibleProjects.length - 1;
+                const placeholderId = parsePlaceholderId(project.thumbnail_url);
 
                 return (
                   <li
@@ -302,7 +305,9 @@ export function AdminDashboard({
                   >
                     <div className="flex min-w-0 items-start gap-4">
                       <div className="hidden h-14 w-24 shrink-0 overflow-hidden rounded-lg border border-stone-200 bg-stone-100 sm:block">
-                        {project.thumbnail_url ? (
+                        {placeholderId ? (
+                          <PlaceholderIllustration id={placeholderId} compact />
+                        ) : project.thumbnail_url ? (
                           // eslint-disable-next-line @next/next/no-img-element
                           <img
                             src={project.thumbnail_url}
