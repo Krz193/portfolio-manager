@@ -42,12 +42,6 @@ export default async function HomePage() {
             >
               Contact
             </a>
-            <Link
-              href="/admin"
-              className="rounded-full border border-stone-200 bg-white px-3 py-1 font-mono text-xs text-stone-600 transition-colors hover:border-stone-400 hover:text-[#111110]"
-            >
-              Admin
-            </Link>
           </nav>
         </div>
       </header>
