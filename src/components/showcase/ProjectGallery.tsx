@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { isPlaceholderThumbnail } from "@/lib/placeholders";
 import { ProjectThumbnail } from "@/components/showcase/ProjectThumbnail";
 
 interface ProjectGalleryProps {
@@ -20,13 +21,22 @@ export function ProjectGallery({
 }: ProjectGalleryProps) {
   const galleryImages = useMemo(() => {
     const ordered = [
-      ...(thumbnailUrl ? [thumbnailUrl] : []),
-      ...(Array.isArray(images) ? images : []),
+      ...(thumbnailUrl && !isPlaceholderThumbnail(thumbnailUrl)
+        ? [thumbnailUrl]
+        : []),
+      ...(Array.isArray(images)
+        ? images.filter((url) => !isPlaceholderThumbnail(url))
+        : []),
     ];
     return Array.from(new Set(ordered.filter(Boolean)));
   }, [images, thumbnailUrl]);
 
   const [activeIndex, setActiveIndex] = useState(0);
+
+  if (galleryImages.length === 0) {
+    return null;
+  }
+
   const currentSrc = galleryImages[activeIndex] ?? null;
 
   return (

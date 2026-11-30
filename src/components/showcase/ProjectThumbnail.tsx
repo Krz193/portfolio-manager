@@ -1,4 +1,6 @@
 import Image from "next/image";
+import { parsePlaceholderId } from "@/lib/placeholders";
+import { PlaceholderIllustration } from "@/components/showcase/PlaceholderIllustration";
 
 interface ProjectThumbnailProps {
   src: string | null;
@@ -45,6 +47,13 @@ export function ProjectThumbnail({
           Project preview
         </div>
       </div>
+    );
+  }
+
+  const placeholderId = parsePlaceholderId(src);
+  if (placeholderId) {
+    return (
+      <PlaceholderIllustration id={placeholderId} className={className} />
     );
   }
 
