@@ -9,43 +9,43 @@ export interface SocialLink {
 }
 
 export const siteConfig = {
-  name: "Aria Pratama",
-  monogram: "AP",
-  role: "Product Engineer & Design Technologist",
-  headline: "Building resilient web products with editorial clarity.",
+  name: "I Gede Krusiawan Budi",
+  monogram: "IGKB",
+  role: "Full-stack Developer",
+  headline: "Full-Stack Developer. Backend at Heart.",
   subheadline:
-    "Independent full-stack engineer focused on TypeScript systems, thoughtful interfaces, and fast, maintainable software.",
-  location: "Jakarta, Indonesia",
-  email: "hello@example.com",
+    "Building reliable APIs, database architectures, and modern web apps with Laravel, Next.js, TypeScript, Supabase, and custom WordPress (Elementor & ACF).",
+  location: "Bali, Indonesia",
+  email: "krusiawan.budi@outlook.co.id",
   availability: {
     available: true,
-    label: "Available for select Q1/Q2 projects",
+    label: "Available for work",
   },
   about: {
     intro:
-      "I partner with product teams and founders to take ideas from rough architecture to fast, accessible production software.",
+      "I'm I Gede Krusiawan Budi, a software developer from Bali focused on backend architecture and full-stack web development. I design clean APIs, PostgreSQL/Supabase schemas, and responsive interfaces—ranging from BaliEcoGrade (an AI waste-sorting platform for Bali) and Dewata Engineers Club at Eivern to Task Tracker (Laravel).",
     paragraphs: [
-      "Over the past six years, I have worked across B2B SaaS platforms, mobile companions, and multi-brand design systems. My focus sits at the intersection of crisp visual hierarchy and reliable backend engineering.",
-      "I prefer boring, proven infrastructure—typed APIs, strict database constraints, edge-cached rendering, and interfaces that stay fast without unnecessary complexity.",
+      "I'm I Gede Krusiawan Budi (Krusiawan), a Backend & Full-Stack Developer with experience at Eivern building production web applications, including Dewata Engineers Club—a community platform connecting technicians and engineers across Bali. My core strength sits on the server side—API design, relational databases, authentication, and storage pipelines—using PHP/Laravel, Next.js (TypeScript), and Supabase (PostgreSQL).",
+      "Beyond backend systems, I build end-to-end products across React / Inertia.js, Flutter, and custom WordPress (Elementor & ACF). Highlights include engineering the backend, Supabase RLS/storage, and admin moderation pipeline for BaliEcoGrade (AI computer-vision waste classification tailored to Balinese ceremonial waste), contributing to Dewata Engineers Club at Eivern, and building real-time Laravel productivity tools.",
     ],
   },
   coreStack: [
     {
       group: "Frontend & UI",
-      items: ["Next.js (App Router)", "React", "TypeScript", "Tailwind CSS"],
+      items: ["Next.js", "React", "TypeScript", "Tailwind CSS"],
     },
     {
       group: "Backend & Data",
-      items: ["PostgreSQL", "Supabase", "Row-Level Security", "Zod"],
+      items: ["PostgreSQL", "MySQL", "Supabase", "PHP", "Laravel"],
     },
     {
       group: "Craft & Delivery",
-      items: ["Design Systems", "Accessibility (WCAG)", "Vercel", "CI/CD"],
+      items: [ "Vercel", "CI/CD", "Git", "GitHub", "Firebase"],
     },
   ] satisfies StackGroup[],
   socials: [
-    { label: "GitHub", href: "https://github.com" },
-    { label: "LinkedIn", href: "https://linkedin.com" },
-    { label: "X / Twitter", href: "https://x.com" },
+    { label: "GitHub", href: "https://github.com/Krz193/" },
+    { label: "LinkedIn", href: "https://www.linkedin.com/in/igkr-budi/" },
+    // { label: "X / Twitter", href: "https://x.com" },
   ] satisfies SocialLink[],
 } as const;
