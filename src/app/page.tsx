@@ -127,7 +127,7 @@ export default async function HomePage() {
         {/* About & Core Stack Section */}
         <section id="about" className="border-b border-stone-200 py-16 md:py-20">
           <div className="grid grid-cols-1 gap-12 lg:grid-cols-12">
-            <div className="lg:col-span-5">
+            <div className="lg:col-span-full">
               <p className="font-mono text-xs uppercase tracking-widest text-stone-500">
                 02 / Profile
               </p>
