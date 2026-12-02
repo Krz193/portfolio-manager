@@ -3,6 +3,7 @@ import { ArrowDownRight, ArrowUpRight, Mail, MapPin } from "lucide-react";
 import { siteConfig } from "@/config/site";
 import { getPublishedProjects } from "@/lib/supabase/public";
 import { WorkGrid } from "@/components/showcase/WorkGrid";
+import { HeroParticles } from "@/components/showcase/HeroParticles";
 
 export const revalidate = 3600;
 
@@ -46,10 +47,12 @@ export default async function HomePage() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl px-6">
+      <main>
         {/* Hero Section */}
-        <section className="border-b border-stone-200 py-16 md:py-24">
-          <div className="flex flex-wrap items-center justify-between gap-4">
+        <section className="relative overflow-hidden border-b border-stone-200">
+          <HeroParticles />
+          <div className="relative z-10 mx-auto max-w-6xl px-6 py-16 md:py-24">
+            <div className="flex flex-wrap items-center justify-between gap-4">
             <div className="inline-flex items-center gap-2.5 rounded-full border border-stone-200 bg-white px-3.5 py-1.5">
               <span className="relative flex h-2 w-2">
                 {siteConfig.availability.available && (
@@ -102,9 +105,11 @@ export default async function HomePage() {
               <span>Get in Touch</span>
             </a>
           </div>
+          </div>
         </section>
 
-        {/* Selected Work Section */}
+        <div className="mx-auto max-w-6xl px-6">
+          {/* Selected Work Section */}
         <section id="work" className="border-b border-stone-200 py-16 md:py-20">
           <div className="mb-10 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
             <div>
@@ -173,6 +178,7 @@ export default async function HomePage() {
             </div>
           </div>
         </section>
+        </div>
       </main>
 
       {/* Footer */}
