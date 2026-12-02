@@ -7,7 +7,6 @@ import {
   ArrowDown,
   ArrowUp,
   ExternalLink,
-  LogOut,
   Pencil,
   Plus,
   Search,
@@ -16,12 +15,12 @@ import {
 import {
   deleteProjectAction,
   reorderProjectAction,
-  signOutAction,
   toggleProjectStatusAction,
 } from "@/app/admin/actions";
 import type { Project } from "@/lib/types";
 import { parsePlaceholderId } from "@/lib/placeholders";
 import { PlaceholderIllustration } from "@/components/showcase/PlaceholderIllustration";
+import { AdminNav } from "@/components/admin/AdminNav";
 import { ProjectFormModal } from "@/components/admin/ProjectFormModal";
 
 interface AdminDashboardProps {
@@ -178,43 +177,7 @@ export function AdminDashboard({
 
   return (
     <div className="min-h-screen bg-[#FAFAF9] text-[#111110]">
-      <header className="border-b border-stone-200 bg-white">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-6 py-4">
-          <div className="flex items-center gap-3">
-            <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[#111110] font-mono text-xs font-medium text-[#FAFAF9]">
-              PM
-            </span>
-            <div>
-              <h1 className="text-sm font-semibold tracking-tight">
-                Portfolio Manager
-              </h1>
-              <p className="font-mono text-[11px] text-stone-500">
-                {adminEmail}
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-3">
-            <Link
-              href="/"
-              className="inline-flex items-center gap-1.5 rounded-full border border-stone-200 bg-[#FAFAF9] px-3.5 py-1.5 font-mono text-xs text-stone-700 transition-colors hover:border-stone-400"
-            >
-              <span>Public Site</span>
-              <ExternalLink className="h-3 w-3" />
-            </Link>
-
-            <form action={signOutAction}>
-              <button
-                type="submit"
-                className="inline-flex items-center gap-1.5 rounded-full border border-stone-200 bg-white px-3.5 py-1.5 font-mono text-xs text-stone-700 transition-colors hover:border-red-300 hover:text-red-600"
-              >
-                <LogOut className="h-3.5 w-3.5" />
-                <span>Sign Out</span>
-              </button>
-            </form>
-          </div>
-        </div>
-      </header>
+      <AdminNav adminEmail={adminEmail} active="projects" />
 
       <main className="mx-auto max-w-6xl px-6 py-10">
         {/* Bento Stats */}
